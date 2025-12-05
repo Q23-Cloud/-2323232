@@ -30,7 +30,7 @@ export const GestureController: React.FC<GestureControllerProps> = ({ onUpdate }
   }, []);
 
   useEffect(() => {
-    let timeoutId: NodeJS.Timeout;
+    let timeoutId: any;
     let isActive = true;
 
     const tick = async () => {
@@ -60,16 +60,23 @@ export const GestureController: React.FC<GestureControllerProps> = ({ onUpdate }
           onUpdate(result.state, result.handX, result.handY);
           
           setStatus('COOLDOWN');
-          // Success: Wait 4 seconds (Safe zone for 15 RPM limit)
-          timeoutId = setTimeout(tick, 4000);
+          // Success: Wait 6 seconds (Safe zone for Free Tier)
+          timeoutId = setTimeout(tick, 6000);
         }
       } catch (e: any) {
-        console.error("Gesture Analysis Loop Error:", e);
+        const errorMsg = e.toString();
+        const isRateLimit = errorMsg.includes('429') || errorMsg.includes('quota') || errorMsg.includes('RESOURCE_EXHAUSTED');
+        
+        if (isRateLimit) {
+            console.warn("Gemini Rate Limit Hit. Backing off...");
+        } else {
+            console.error("Gesture Analysis Loop Error:", e);
+        }
+
         setStatus('ERROR');
         
-        // Check for rate limit error
-        const isRateLimit = e.toString().includes('429') || e.toString().includes('quota');
-        const delay = isRateLimit ? 10000 : 5000; // Backoff significantly on rate limit
+        // Backoff significantly on rate limit (20s), else standard retry (6s)
+        const delay = isRateLimit ? 20000 : 6000; 
         
         timeoutId = setTimeout(tick, delay);
       }

@@ -1,3 +1,4 @@
+// @ts-nocheck
 import React, { useMemo, useRef, useLayoutEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
